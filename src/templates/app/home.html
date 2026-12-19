@@ -2,50 +2,59 @@
 {% load app_tags %}
 
 {% block title %}
-  Home - Yamtrack
+  Progress - Watched
 {% endblock title %}
 
 {% block content %}
-  <div class="space-y-8">
-    <div class="flex flex-col gap-4 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-      <h1 class="text-3xl font-bold text-center sm:col-start-2 sm:justify-self-center">Home</h1>
-      <div class="flex flex-wrap items-center justify-center gap-3 sm:col-start-3 sm:justify-self-end">
+  <div class="space-y-10">
+    {# Title row with the two upstream controls (hide unreleased, sort) #}
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="font-bold uppercase tracking-wide text-white"
+            style="font-family: var(--lc-display); font-size: 40px; line-height: 1">Progress</h1>
+        <p class="mt-1 text-sm text-gray-400">What you're part-way through, and what's next on your watchlist.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
         <a href="{% url 'home' %}?sort={{ current_sort }}{% if hide_unreleased %}&hide_unreleased=false{% else %}&hide_unreleased=true{% endif %}"
-           class="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors {% if hide_unreleased %}border-indigo-500 bg-indigo-600 text-white hover:bg-indigo-700{% else %}border-gray-700 bg-[#39404b] text-gray-300 hover:bg-[#454d5a] hover:text-white{% endif %}">
+           class="lc-pill {% if hide_unreleased %}is-on{% endif %}"
+           title="Hide shows where you've watched everything that has aired">
           {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
-          <span>Hide unreleased</span>
+          <span>Hide caught-up</span>
         </a>
-        <div class="relative" x-data="{ open: false }">
-          <button @click="open = !open"
-                  @click.outside="open = false"
-                  class="flex items-center gap-2 rounded-md border border-gray-700 bg-[#39404b] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#454d5a] cursor-pointer">
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+          <button @click="open = !open" class="lc-pill" type="button">
             {% include "app/icons/arrows-up-down.svg" with classes="w-4 h-4" %}
             <span>{{ current_sort|no_underscore|title }}</span>
-            {% include "app/icons/chevron-down.svg" with classes="w-4 h-4 text-gray-400" %}
+            {% include "app/icons/chevron-down.svg" with classes="w-3.5 h-3.5" %}
           </button>
-          <div x-show="open"
-               x-transition:enter="transition ease-out duration-100"
-               x-transition:enter-start="transform opacity-0 scale-95"
-               x-transition:enter-end="transform opacity-100 scale-100"
-               x-transition:leave="transition ease-in duration-75"
-               x-transition:leave-start="transform opacity-100 scale-100"
-               x-transition:leave-end="transform opacity-0 scale-95"
-               class="absolute right-0 z-10 mt-2 w-52 overflow-hidden rounded-md border border-gray-700 bg-[#39404b] py-1 shadow-lg">
+          <div class="lc-menu" style="left: auto; right: 0; top: calc(100% + 6px)" x-cloak x-show="open">
             {% for value, label in sort_choices %}
               <a href="{% url 'home' %}?sort={{ value }}{% if hide_unreleased %}&hide_unreleased=true{% endif %}"
-                 class="block w-full px-4 py-2 text-left text-sm transition-colors {% if current_sort == value %}bg-indigo-600 text-white font-medium{% else %}text-gray-300 hover:bg-[#454d5a] hover:text-white{% endif %}">
-                {{ label }}
-              </a>
+                 class="{% if current_sort == value %}is-active{% endif %}">{{ label }}</a>
             {% endfor %}
           </div>
         </div>
       </div>
     </div>
 
-    <div class="space-y-15">
+    {# Summary strip #}
+    <div class="lc-stats">
       {% for section in home_sections %}
-        {% include "app/components/home_section.html" with section=section %}
+        <div class="lc-stat {% if section.key == Status.IN_PROGRESS.value %}is-red{% endif %}">
+          <b>{{ section.count }}</b>
+          <span>{% if section.key == Status.IN_PROGRESS.value %}In progress{% else %}On watchlist{% endif %}</span>
+        </div>
+        {% for media_type, media_list in section.media_types.items %}
+          <div class="lc-stat">
+            <b>{{ media_list.total }}</b>
+            <span>{{ media_type|media_type_readable_plural }} {% if section.key == Status.IN_PROGRESS.value %}going{% else %}queued{% endif %}</span>
+          </div>
+        {% endfor %}
       {% endfor %}
     </div>
+
+    {% for section in home_sections %}
+      {% include "app/components/home_section.html" with section=section %}
+    {% endfor %}
   </div>
 {% endblock content %}

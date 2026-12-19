@@ -1,0 +1,39 @@
+{% load app_tags %}
+{# lemoncore desktop navigation. Shows and Movies sit up top; other media types go under More. #}
+{% get_sidebar_media_types user as nav_media_types %}
+{% url 'calendar' as calendar_url %}
+{% url 'journal' as journal_url %}
+{% url 'lists' as lists_url %}
+{% url 'statistics' as statistics_url %}
+{% url 'create_entry' as create_entry_url %}
+<nav class="lc-nav" aria-label="Main">
+  <a href="{% url 'home' %}" class="{% if request.path == '/' %}is-active{% endif %}">Progress</a>
+  {% for item in nav_media_types %}
+    {% if item.media_type == MediaTypes.TV.value or item.media_type == MediaTypes.MOVIE.value %}
+      <a href="{% url 'medialist' username=user.username media_type=item.media_type %}"
+         class="{% if media_type == item.media_type or item.media_type == MediaTypes.TV.value and media_type == MediaTypes.SEASON.value %}is-active{% endif %}">{{ item.display_name }}</a>
+    {% endif %}
+  {% endfor %}
+  <a href="{{ calendar_url }}" class="{% if request.path == calendar_url %}is-active{% endif %}">Calendar</a>
+  <a href="{{ journal_url }}" class="{% if request.path == journal_url %}is-active{% endif %}">History</a>
+  <a href="{{ lists_url }}" class="{% if lists_url in request.path %}is-active{% endif %}">Lists</a>
+  <div class="lc-nav-more" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+    <button type="button" @click="open = !open" :aria-expanded="open">
+      More {% include "app/icons/chevron-down.svg" with classes="w-3.5 h-3.5" %}
+    </button>
+    <div class="lc-menu" x-cloak x-show="open">
+      {% for item in nav_media_types %}
+        {% if item.media_type != MediaTypes.TV.value and item.media_type != MediaTypes.MOVIE.value %}
+          <a href="{% url 'medialist' username=user.username media_type=item.media_type %}"
+             class="{% if media_type == item.media_type %}is-active{% endif %}">
+            {% icon item.media_type is_active=False extra_classes="w-4 h-4" %}
+            {{ item.display_name }}
+          </a>
+        {% endif %}
+      {% endfor %}
+      <hr>
+      <a href="{{ statistics_url }}">{% include "app/icons/bars-pyramid.svg" with classes="w-4 h-4" %} Statistics</a>
+      <a href="{{ create_entry_url }}">{% include "app/icons/circle-plus.svg" with classes="w-4 h-4" %} Create custom entry</a>
+    </div>
+  </div>
+</nav>

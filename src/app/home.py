@@ -30,26 +30,34 @@ def get_home_media_types(
     *,
     hide_unreleased=False,
 ):
-    """Return media types for a home section, or one type's load-more page."""
+    """Return media types for a home section, or one type's load-more page.
+
+    lemoncore: specials (season 0) never show on the Progress page, the way
+    Trakt's progress page leaves them out. They stay on the show's page.
+    The load-more request returns everything after the first page.
+    """
     media_types = BasicMedia.objects.get_home_status(
         user=request.user,
         status=section_key,
         sort_by=sort_by,
-        items_limit=None if hide_unreleased else items_limit,
+        items_limit=None,
         specific_media_type=specific_media_type,
     )
 
-    if not hide_unreleased:
-        return media_types
+    def keep(media):
+        if getattr(media.item, "season_number", None) == 0:
+            return False
+        return not hide_unreleased or _is_released_home_media(media, section_key)
 
-    return _paginate_home_media_types(
-        _filter_home_media_types(
-            media_types,
-            lambda media: _is_released_home_media(media, section_key),
-        ),
-        items_limit,
-        page_start=items_limit if specific_media_type else 0,
-    )
+    filtered = _filter_home_media_types(media_types, keep)
+
+    paged = {}
+    for media_type, media_list in filtered.items():
+        items = media_list["items"]
+        items = items[items_limit:] if specific_media_type else items[:items_limit]
+        if items or specific_media_type:
+            paged[media_type] = {"items": items, "total": media_list["total"]}
+    return paged
 
 
 def _filter_home_media_types(media_types, predicate):

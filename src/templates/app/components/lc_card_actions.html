@@ -1,0 +1,23 @@
+{% load app_tags %}
+{# Hover actions over a poster. Needs item, instance_id and the *_component_id variables. #}
+<div class="lc-actions{% if user.clickable_media_cards %} lc-tap-through{% endif %}">
+  <a href="{{ item|media_url }}" aria-label="Open {{ item.title }}"></a>
+  <button class="lc-act is-track" title="Track / edit"
+          hx-get="{% media_view_url 'track_modal' item %}"
+          hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ instance_id }}"}'
+          hx-target="#{{ track_component_id }}"
+          hx-trigger="click once"
+          @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+  <button class="lc-act is-lists" title="Add to lists"
+          hx-get="{% media_view_url 'lists_modal' item %}"
+          hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+          hx-target="#{{ lists_component_id }}"
+          hx-trigger="click once"
+          @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+  <button class="lc-act is-history" title="Your history"
+          hx-get="{% media_view_url 'history_modal' item %}"
+          hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+          hx-target="#{{ history_component_id }}"
+          hx-trigger="click once"
+          @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+</div>

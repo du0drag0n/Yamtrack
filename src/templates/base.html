@@ -26,6 +26,11 @@
     <link rel="stylesheet"
           type="text/css"
           href="{% static 'css/main.css' %}{% get_static_file_mtime 'css/main.css' %}">
+    <link rel="stylesheet"
+          type="text/css"
+          href="{% static 'lc/lemoncore.css' %}{% get_static_file_mtime 'lc/lemoncore.css' %}">
+    <link rel="preload" href="{% static 'lc/fonts/barlow-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'lc/fonts/barlow-condensed-700.woff2' %}" as="font" type="font/woff2" crossorigin>
 
     <script src="{% static 'js/libraries/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'js/libraries/alpinejs-3.14.9.min.js' %}"></script>
@@ -56,19 +61,19 @@
   <body>
     {% block body %}
       {# Main container for the layout #}
-      <div class="flex min-h-screen bg-[#212529] text-gray-100"
+      <div class="flex min-h-screen text-gray-100"
            x-data="{ isMobileMenuOpen: false }">
 
         {# Mobile menu overlay #}
         <div x-show="isMobileMenuOpen"
-             class="fixed inset-0 bg-black/50 z-30 lg:hidden"
+             class="fixed inset-0 bg-black/50 z-30"
              @click="isMobileMenuOpen = false"></div>
 
-        {# Sidebar #}
-        <aside class="fixed top-0 left-0 z-40 h-screen w-64 bg-[#1a1d20] transform transition-transform duration-300 ease-in-out border-r border-[#2c3136] -translate-x-full lg:translate-x-0 lg:sticky flex flex-col"
+        {# Sidebar: lemoncore uses it as the mobile drawer only; desktop gets the top bar #}
+        <aside class="fixed top-0 left-0 z-40 h-screen w-64 bg-[#1a1d20] transform transition-transform duration-300 ease-in-out border-r border-[#2c3136] -translate-x-full flex flex-col"
                :class="isMobileMenuOpen ? 'translate-x-0' : ''">
-          <div class="h-16 border-b border-[#2c3136] flex items-center px-6">
-            <h1 class="text-2xl font-semibold text-gray-100">Yamtrack</h1>
+          <div class="h-14 border-b border-[#2c3136] flex items-center px-5">
+            {% include "app/components/lc_brand.html" %}
           </div>
           <nav class="p-4 flex-1 overflow-y-auto">
             {% block sidebar_own_media %}
@@ -232,84 +237,80 @@
         </aside>
 
         {# Main content #}
-        <div class="flex-1 min-w-0 flex flex-col min-h-screen">
-          {# Top bar #}
-          <div class="sticky top-0 z-10 bg-[#1a1d20] border-b border-[#2c3136] shadow-md">
-            <div class="container mx-auto px-4">
-              <div class="flex items-center justify-between lg:justify-center h-16">
-                {# Mobile: sidebar toggle button #}
-                <button @click="isMobileMenuOpen = !isMobileMenuOpen"
-                        class="lg:hidden pe-3 text-gray-400 hover:text-white transition-colors duration-200">
-                  {% include "app/icons/hamburger.svg" with classes="w-6 h-6" %}
+        <div class="lc-main">
+          {# lemoncore top bar #}
+          <header class="lc-topbar">
+            <div class="lc-topbar-inner">
+              {# Mobile: drawer toggle #}
+              <button @click="isMobileMenuOpen = !isMobileMenuOpen"
+                      class="lc-iconbtn lg:hidden"
+                      aria-label="Open menu">
+                {% include "app/icons/hamburger.svg" with classes="w-6 h-6" %}
+              </button>
 
-                </button>
+              {% include "app/components/lc_brand.html" %}
 
-                {# Define search type from current media type (if it exists) or last search type #}
-                {% if media_type == MediaTypes.SEASON.value %}
-                  {% firstof MediaTypes.TV.value as search_type %}
-                {% else %}
-                  {% firstof media_type user.last_search_type as search_type %}
-                {% endif %}
+              {% if request.user.is_authenticated %}
+                {% include "app/components/lc_nav.html" %}
+              {% endif %}
 
-                {# Search bar #}
-                {% block search_bar %}
-                  <div class="relative w-full max-w-2xl">
-                    <form method="get"
-                          action="{% url 'search' %}"
-                          x-data=" { isOpen: false, selectedType: { display: '{{ search_type|media_type_readable_plural }}', value: '{{ search_type }}' }, mediaTypes: {% get_search_media_types user as search_types %}{{ search_types }}, getPlaceholder() { return `Search ${this.selectedType.display.toLowerCase()}...` } }">
-                      <div class="flex">
-                        <div class="relative grow">
-                          {# Search input #}
-                          <input type="search"
-                                 id="global-search"
-                                 name="q"
-                                 value="{{ request.GET.q }}"
-                                 :placeholder="getPlaceholder()"
-                                 class="w-full py-2 pl-10 pr-4 text-sm text-gray-300 bg-[#272c31] rounded-l-md focus:outline-none focus:ring-2 focus:ring-[#4a9eff] focus:ring-inset placeholder-gray-500">
-                          <button type="submit"
-                                  class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors duration-200 focus:outline-none cursor-pointer">
-                            {% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5" %}
+              {# Define search type from current media type (if it exists) or last search type #}
+              {% if media_type == MediaTypes.SEASON.value %}
+                {% firstof MediaTypes.TV.value as search_type %}
+              {% else %}
+                {% firstof media_type user.last_search_type as search_type %}
+              {% endif %}
 
-                          </button>
-                        </div>
+              {% block search_bar %}
+                <div class="lc-search">
+                  <form method="get"
+                        action="{% url 'search' %}"
+                        x-data=" { isOpen: false, selectedType: { display: '{{ search_type|media_type_readable_plural }}', value: '{{ search_type }}' }, mediaTypes: {% get_search_media_types user as search_types %}{{ search_types }}, getPlaceholder() { return `Search ${this.selectedType.display.toLowerCase()}...` } }">
+                    <div class="lc-search-row">
+                      <span class="lc-search-icon">{% include "app/icons/magnifying-glass.svg" with classes="w-4 h-4" %}</span>
+                      <input type="search"
+                             id="global-search"
+                             name="q"
+                             value="{{ request.GET.q }}"
+                             aria-label="Search"
+                             :placeholder="getPlaceholder()">
+                      <input type="hidden" name="media_type" :value="selectedType.value">
+                      <button type="button"
+                              class="lc-search-type"
+                              @click="isOpen = !isOpen"
+                              @click.away="isOpen = false">
+                        <span x-text="selectedType.display"></span>
+                        {% include "app/icons/chevron-down.svg" with classes="w-3.5 h-3.5" %}
+                      </button>
+                    </div>
+                    <div class="lc-menu" x-cloak x-show="isOpen" @keydown.escape.window="isOpen = false">
+                      <template x-for="type in mediaTypes" :key="type.value">
+                        <button type="button" @click="selectedType = type; isOpen = false" x-text="type.display"></button>
+                      </template>
+                    </div>
+                  </form>
+                </div>
+              {% endblock search_bar %}
 
-                        <input type="hidden" name="media_type" :value="selectedType.value">
-
-                        {# Media type dropdown #}
-                        <button type="button"
-                                @click="isOpen = !isOpen"
-                                @click.away="isOpen = false"
-                                class="flex items-center justify-between max-w-27.5 sm:max-w-none sm:w-32 px-2 sm:px-4 py-2 text-sm text-gray-300 bg-[#272c31] rounded-r-md focus:outline-none focus:ring-2 focus:ring-[#4a9eff] focus:ring-inset hover:bg-[#2a2e33] transition-colors duration-200 cursor-pointer">
-                          <span class="truncate sm:whitespace-normal" x-text="selectedType.display"></span>
-                          {% include "app/icons/chevron-down.svg" with classes="w-4 h-4 ml-2" %}
-
-                        </button>
-                        <ul x-cloak
-                            x-show="isOpen"
-                            @keydown.escape.window="isOpen = false"
-                            x-transition:enter="transition ease-out duration-100"
-                            x-transition:enter-start="transform opacity-0 scale-95"
-                            x-transition:enter-end="transform opacity-100 scale-100"
-                            x-transition:leave="transition ease-in duration-75"
-                            x-transition:leave-start="transform opacity-100 scale-100"
-                            x-transition:leave-end="transform opacity-0 scale-95"
-                            class="absolute z-20 py-1 mt-12 overflow-auto text-sm text-gray-300 bg-[#2a2e33] rounded-md shadow-lg right-0 w-32">
-                          <template x-for="type in mediaTypes" :key="type.value">
-                            <li @click="selectedType = type; isOpen = false"
-                                class="px-4 py-2 cursor-pointer hover:bg-[#343a40] transition duration-150 ease-in-out"
-                                x-text="type.display"></li>
-                          </template>
-                        </ul>
-                      </div>
-                    </form>
-                  </div>
-                {% endblock search_bar %}
-              </div>
+              {% if request.user.is_authenticated %}
+                {% url 'account' as account_url %}
+                <a href="{{ account_url }}"
+                   class="lc-iconbtn hidden sm:grid {% if '/settings' in request.path %}is-active{% endif %}"
+                   title="Settings">{% include "app/icons/settings.svg" with classes="w-5 h-5" %}</a>
+                <form method="post" action="{% url 'account_logout' %}" class="hidden sm:block">
+                  {% csrf_token %}
+                  <button type="submit" class="lc-iconbtn" title="Log out">
+                    {% include "app/icons/logout.svg" with classes="w-5 h-5" %}
+                  </button>
+                </form>
+              {% else %}
+                <a href="{% url 'account_login' %}?next={{ request.path }}" class="lc-pill">Sign in</a>
+              {% endif %}
             </div>
-          </div>
+          </header>
 
-          <main class="flex-1 relative bg-[#212529]">
-            <div class="container mx-auto px-8 py-12">
+          <main class="flex-1 relative">
+            <div class="lc-page">
               {% block content %}
               {% endblock content %}
             </div>
@@ -318,7 +319,7 @@
       </div>
     {% endblock body %}
 
-    <div class="fixed top-24 right-0 left-0 {% block messages_sidebar_offset %}lg:left-64{% endblock messages_sidebar_offset %} z-50 flex justify-center pointer-events-none">
+    <div class="fixed top-24 right-0 left-0 {% block messages_sidebar_offset %}{% endblock messages_sidebar_offset %} z-50 flex justify-center pointer-events-none">
       <div id="messages-list"
            class="w-full max-w-xl px-4 space-y-2 pointer-events-auto">
         {% include "app/components/messages/messages_stack.html" %}

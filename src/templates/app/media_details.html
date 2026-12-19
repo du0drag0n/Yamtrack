@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load app_tags %}
 {% load humanize %}
+{% load lc_tags %}
 
 {% block title %}
   {{ media.title }}
@@ -10,19 +11,27 @@
 
 {% block content %}
   <div x-data="{ tab: 'overview' }">
+    {# lemoncore hero: TMDB backdrop when there is one, otherwise a blurred poster #}
+    <section class="lc-hero">
+      {% if media.backdrop and media.backdrop != IMG_NONE %}
+        <div class="lc-hero-bg" style="background-image: url('{{ media.backdrop }}')"></div>
+      {% elif media.image != IMG_NONE %}
+        <div class="lc-hero-bg is-poster" style="background-image: url('{{ media.image }}')"></div>
+      {% endif %}
+      <div class="lc-hero-inner">
     {# Top section #}
-    <div class="flex flex-col md:flex-row gap-8 md:gap-10 mb-12 md:mb-8">
+    <div class="flex flex-col md:flex-row gap-8 md:gap-10">
       {# Poster #}
       <div class="w-full md:w-1/4 max-w-62.5 mx-auto md:mx-0">
         <img alt="{{ media.title }}"
-             class="w-full rounded-lg shadow-lg bg-[#2a2f35] object-cover"
+             class="w-full lc-hero-poster bg-[#2a2f35] object-cover"
              src="{{ media.image }}">
 
         <div class="mt-4 relative flex items-stretch"
              x-data="{ trackOpen: false, createOpen: false, menuOpen: false }"
              @click.away="menuOpen = false"
              @keydown.escape.window="trackOpen = false; createOpen = false; menuOpen = false">
-          <button class="p-3 flex-1 text-center font-medium text-white transition duration-300 cursor-pointer {% if user_medias %}bg-indigo-600 hover:bg-indigo-700{% else %}bg-gray-600 hover:bg-gray-700{% endif %} {% if user_medias and media_type != MediaTypes.TV.value and media_type != MediaTypes.SEASON.value %}rounded-l-lg{% else %}rounded-lg{% endif %}"
+          <button class="lc-trackbtn {% if not user_medias %}is-none{% elif current_instance.status == Status.COMPLETED.value %}is-watched{% elif current_instance.status == Status.PLANNING.value %}is-planning{% elif current_instance.status == Status.IN_PROGRESS.value %}is-progress{% elif current_instance.status == Status.PAUSED.value %}is-paused{% elif current_instance.status == Status.DROPPED.value %}is-dropped{% endif %} p-3 flex-1 text-center font-medium text-white transition duration-300 cursor-pointer {% if user_medias %}bg-indigo-600 hover:bg-indigo-700{% else %}bg-gray-600 hover:bg-gray-700{% endif %} {% if user_medias and media_type != MediaTypes.TV.value and media_type != MediaTypes.SEASON.value %}rounded-l-lg{% else %}rounded-lg{% endif %}"
                   hx-get="{% media_view_url 'track_modal' media %}"
                   hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ current_instance.id }}"}'
                   hx-target="#{% component_id 'track' media current_instance.id %}"
@@ -140,11 +149,24 @@
         {% endif %}
 
         {# Genres #}
-        <div class="flex flex-wrap gap-2 mb-4">
+        <div class="lc-genres mb-4">
           {% for genre in media.genres %}
-            <span class="px-3 py-1 bg-violet-600 text-white rounded-full text-sm">{{ genre }}</span>
+            <span>{{ genre }}</span>
           {% endfor %}
         </div>
+
+        {# Your progress for shows and seasons #}
+        {% if current_instance and media_type != MediaTypes.MOVIE.value and current_instance.max_progress %}
+          <div class="lc-hero-prog mb-5">
+            <div class="lc-prog">
+              <div class="lc-prog-top">
+                <span class="lc-prog-count">{{ current_instance.formatted_progress }} <small>/ {{ current_instance.max_progress }} {% if media_type == MediaTypes.TV.value or media_type == MediaTypes.SEASON.value %}episodes{% else %}{{ media_type|long_unit|lower }}s{% endif %} watched</small></span>
+                <span class="lc-prog-pct">{{ current_instance.progress|lc_pct:current_instance.max_progress }}%</span>
+              </div>
+              <div class="lc-bar"><i style="width: {{ current_instance.progress|lc_pct:current_instance.max_progress }}%"></i></div>
+            </div>
+          </div>
+        {% endif %}
 
         {# Description #}
         <div class="mb-6">
@@ -239,6 +261,8 @@
 
       </div>
     </div>
+      </div>
+    </section>
 
     {# Bottom section #}
     <div class="flex flex-col md:flex-row gap-12 md:gap-10">
@@ -552,123 +576,120 @@
           </section>
         {% endif %}
 
-        {# Episodes List #}
+        {# Episodes: lemoncore checklist. Click the circle to mark an aired episode watched now; #}
+        {# click a red check (or the pencil) for the full dialog with dates, rewatches and deletes. #}
         {% if media.episodes %}
-          <div class="w-full" x-show="tab === 'overview' || tab === 'episodes'">
-            <h2 class="text-xl font-bold mb-4">Episodes</h2>
-            <div class="space-y-6">
-              {% for episode in media.episodes %}
-                <div class="bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
-                  <div class="flex flex-col md:flex-row" x-data="{ obfuscated:
-                    {% if user.obfuscate_unseen_episodes and not episode.history %}
-                      true
-                    {% else %}
-                      false
-                    {% endif %}
-                    , hasImage:
-                    {% if episode.image != IMG_NONE %}
-                      true
-                    {% else %}
-                      false
-                    {% endif %}
-                    }">
-                    <img src="{{ IMG_NONE }}"
-                         alt="E{{ episode.episode_number }}"
-                         data-src="{{ episode.image }}"
-                         class="lazyload md:w-64 md:h-40 shrink-0 {% if episode.image != IMG_NONE %}object-cover{% endif %} {% if user.obfuscate_unseen_episodes and not episode.history and episode.image != IMG_NONE %}blur cursor-pointer{% else %}cursor-default{% endif %}"
-                         :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
-                         @click="obfuscated = false">
-                    <div class="py-3 flex-1 flex flex-col">
-                      <div class="flex-1">
-                        <div class="flex justify-between items-start mb-2 space-x-2 px-4">
-                          <div>
-                            <h2 class="text-xl font-semibold mb-1 line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                                :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                                @click="obfuscated = false">{{ episode.title }}</h2>
-                            <p class="text-sm text-gray-400">
-                              Episode {{ episode.episode_number }} • {{ episode.air_date|iso_date_format:request.user|default_if_none:"Unknown air date" }}
-                              {% if episode.runtime %}• {{ episode.runtime }}{% endif %}
-                            </p>
-                          </div>
-                          <div class="flex space-x-2">
-                            {# Track Episode #}
-                            <div x-data="{ trackOpen: false }">
-                              <button @click="trackOpen = true"
-                                      title="Track Episode"
-                                      class="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full transition duration-300 cursor-pointer">
-                                {% if episode.history %}
-                                  {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
-                                {% else %}
-                                  {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
-                                {% endif %}
-                              </button>
-
-                              {% include "app/components/fill_track_episode.html" with request=request media=media episode=episode episode_title=episode.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
-
-                            </div>
-
-                            {# Lists #}
-                            <div x-data="{ listsOpen: false }">
-                              <button class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full transition duration-300 cursor-pointer"
-                                      title="Add to custom lists"
-                                      hx-get="{% media_view_url 'lists_modal' episode %}"
-                                      hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-                                      hx-target="#{% component_id 'lists' episode %}"
-                                      hx-trigger="click once"
-                                      @click="listsOpen = true">
-                                {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
-                              </button>
-
-                              <div x-show="listsOpen"
-                                   @keydown.escape.window="listsOpen = false"
-                                   class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                                <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-                                     @click.outside="listsOpen = false">
-                                  <div id="{% component_id 'lists' episode %}"></div>
-                                </div>
-                              </div>
-                            </div>
-
-                            {# History #}
-                            <div x-data="{ historyOpen: false }">
-                              <button class="p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full transition duration-300 cursor-pointer"
-                                      title="View your activity history"
-                                      hx-get="{% media_view_url 'history_modal' episode %}"
-                                      hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-                                      hx-target="#{% component_id 'history' episode %}"
-                                      hx-trigger="click once"
-                                      @click="historyOpen = true">
-                                {% include "app/icons/history.svg" with classes="w-4 h-4" %}
-                              </button>
-                              <div x-show="historyOpen"
-                                   @keydown.escape.window="historyOpen = false"
-                                   class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                                <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-                                     @click.outside="historyOpen = false">
-                                  <div id="{% component_id 'history' episode %}"></div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="{% if episode.history %}md:h-[calc(2*1.5rem)]{% else %}md:h-[calc(3*1.5rem)]{% endif %} md:overflow-y-auto px-4">
-                          <p class="text-sm text-gray-300 leading-relaxed text-pretty {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                             :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                             @click="obfuscated = false">{{ episode.overview }}</p>
-                        </div>
-                      </div>
-                      {% if episode.history %}
-                        <p class="text-xs text-gray-400 mt-2 px-4">
-                          Last watched:
-                          {% if episode.history.0.end_date %}
-                            {{ episode.history.0.end_date|datetime_format:user }}
-                          {% else %}
-                            No date provided
-                          {% endif %}
-                          {% if episode.history|length > 1 %}• Watched {{ episode.history|length }} times{% endif %}
-                        </p>
-                      {% endif %}
+          {% now "Y-m-d" as lc_today %}
+          <div class="w-full mb-8" x-show="tab === 'overview' || tab === 'episodes'">
+            <h2 class="lc-h">Episodes <small>{{ media.episodes|length }} in this season</small></h2>
+            <div class="lc-eps">
+              {% if current_instance and current_instance.max_progress %}
+                <div class="lc-eps-head">
+                  <div class="lc-prog">
+                    <div class="lc-prog-top">
+                      <span class="lc-prog-count">{{ current_instance.formatted_progress }} <small>/ {{ current_instance.max_progress }} watched</small></span>
+                      <span class="lc-prog-pct">{{ current_instance.progress|lc_pct:current_instance.max_progress }}%</span>
                     </div>
+                    <div class="lc-bar"><i style="width: {{ current_instance.progress|lc_pct:current_instance.max_progress }}%"></i></div>
+                  </div>
+                </div>
+              {% endif %}
+
+              {% for episode in media.episodes %}
+                {% if episode.air_date and episode.air_date > lc_today %}
+                  {% firstof "1" as is_future %}
+                {% else %}
+                  {% firstof "" as is_future %}
+                {% endif %}
+                <div class="lc-ep {% if episode.history %}is-watched{% elif is_future %}is-future{% endif %}"
+                     x-data="{ trackOpen: false, listsOpen: false, historyOpen: false, obfuscated: {% if user.obfuscate_unseen_episodes and not episode.history %}true{% else %}false{% endif %} }">
+
+                  {# check / quick watch #}
+                  {% if episode.history %}
+                    <button type="button" class="lc-ep-check" title="Watched. Open details" @click="trackOpen = true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    </button>
+                  {% elif is_future %}
+                    <span class="lc-ep-check is-future" title="Not aired yet">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/></svg>
+                    </span>
+                  {% else %}
+                    {# djlint:off #}
+                    <form hx-post="{% url 'episode_save' %}?next={{ request.path }}"
+                          hx-swap="none"
+                          x-data="{ trackTime: {% if TRACK_TIME %}true{% else %}false{% endif %},
+                                    stamp() { const iso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString(); this.$refs.when.value = this.trackTime ? iso.slice(0, 16) : iso.slice(0, 10); } }"
+                          x-init="stamp()">
+                      {% csrf_token %}
+                      <input type="hidden" name="media_id" value="{{ media.media_id }}">
+                      <input type="hidden" name="season_number" value="{{ media.season_number }}">
+                      <input type="hidden" name="source" value="{{ media.source }}">
+                      <input type="hidden" name="episode_number" value="{{ episode.episode_number }}">
+                      <input type="hidden" name="end_date" x-ref="when">
+                      <button type="submit" class="lc-ep-check" title="Mark watched now" @pointerdown="stamp()" @keydown.enter="stamp()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                      </button>
+                    </form>
+                    {# djlint:on #}
+                  {% endif %}
+
+                  {# still #}
+                  <div class="lc-ep-still">
+                    <img src="{{ IMG_NONE }}"
+                         alt=""
+                         data-src="{{ episode.image }}"
+                         class="lazyload {% if episode.image != IMG_NONE %}object-cover{% endif %}"
+                         :class="{ 'blur': obfuscated }">
+                  </div>
+
+                  {# text #}
+                  <div class="min-w-0">
+                    <div class="flex items-baseline gap-2 min-w-0">
+                      <span class="lc-ep-num">E{{ episode.episode_number }}</span>
+                      <span class="lc-ep-title" :class="{ 'blur cursor-pointer': obfuscated }" @click="obfuscated = false">{{ episode.title }}</span>
+                    </div>
+                    <div class="lc-ep-meta">
+                      {% if episode.history %}
+                        <span class="is-watched-on">
+                          Watched {% if episode.history.0.end_date %}{{ episode.history.0.end_date|datetime_format:user }}{% endif %}{% if episode.history|length > 1 %} · {{ episode.history|length }}×{% endif %}
+                        </span>
+                      {% elif is_future %}
+                        <span class="is-airs">Airs {{ episode.air_date|iso_date_format:request.user }}</span>
+                      {% else %}
+                        {{ episode.air_date|iso_date_format:request.user|default_if_none:"Air date unknown" }}
+                      {% endif %}
+                      {% if episode.runtime %} · {{ episode.runtime }}{% endif %}
+                    </div>
+                    {% if episode.overview %}
+                      <p class="lc-ep-overview" :class="{ 'blur cursor-pointer': obfuscated }" @click="obfuscated = false">{{ episode.overview }}</p>
+                    {% endif %}
+                  </div>
+
+                  {# tools #}
+                  <div class="lc-ep-tools">
+                    <button class="lc-iconbtn" title="Watch dates, rewatch or remove" @click="trackOpen = true">
+                      {% include "app/icons/edit-flat.svg" with classes="w-4 h-4" %}
+                    </button>
+                    <button class="lc-iconbtn" title="Add to lists"
+                            hx-get="{% media_view_url 'lists_modal' episode %}"
+                            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+                            hx-target="#{% component_id 'lists' episode %}"
+                            hx-trigger="click once"
+                            @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+                    <button class="lc-iconbtn" title="Your history"
+                            hx-get="{% media_view_url 'history_modal' episode %}"
+                            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+                            hx-target="#{% component_id 'history' episode %}"
+                            hx-trigger="click once"
+                            @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+                  </div>
+
+                  {% include "app/components/fill_track_episode.html" with request=request media=media episode=episode episode_title=episode.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
+                  <div x-show="listsOpen" x-cloak @keydown.escape.window="listsOpen = false" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60" @click.outside="listsOpen = false"><div id="{% component_id 'lists' episode %}"></div></div>
+                  </div>
+                  <div x-show="historyOpen" x-cloak @keydown.escape.window="historyOpen = false" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60" @click.outside="historyOpen = false"><div id="{% component_id 'history' episode %}"></div></div>
                   </div>
                 </div>
               {% endfor %}

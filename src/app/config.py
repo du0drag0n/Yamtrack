@@ -66,6 +66,37 @@ COLORS = {
         "background_strong": "bg-sky-500",
         "hex": "#87ceeb",
     },
+    # lemoncore reskin status colours; classes live in static/lc/lemoncore.css
+    "lc_watched": {
+        "text": "text-lc-watched",
+        "background": "bg-lc-watched",
+        "background_strong": "bg-lc-watched",
+        "hex": "#ed2a3a",
+    },
+    "lc_progress": {
+        "text": "text-lc-progress",
+        "background": "bg-lc-progress",
+        "background_strong": "bg-lc-progress",
+        "hex": "#a46cf0",
+    },
+    "lc_planning": {
+        "text": "text-lc-planning",
+        "background": "bg-lc-planning",
+        "background_strong": "bg-lc-planning",
+        "hex": "#3b9ae1",
+    },
+    "lc_paused": {
+        "text": "text-lc-paused",
+        "background": "bg-lc-paused",
+        "background_strong": "bg-lc-paused",
+        "hex": "#f0a23b",
+    },
+    "lc_dropped": {
+        "text": "text-lc-dropped",
+        "background": "bg-lc-dropped",
+        "background_strong": "bg-lc-dropped",
+        "hex": "#7b828b",
+    },
 }
 
 # --- Central Configuration Dictionary ---
@@ -229,38 +260,38 @@ MEDIA_TYPE_CONFIG = {
 # --- Status Configuration ---
 STATUS_CONFIG = {
     Status.COMPLETED.value: {
-        "text_color": COLORS["emerald"]["text"],
-        "stats_color": COLORS["emerald"]["hex"],
-        "background_color": COLORS["emerald"]["background"],
-        "background_color_strong": COLORS["emerald"]["background_strong"],
+        "text_color": COLORS["lc_watched"]["text"],
+        "stats_color": COLORS["lc_watched"]["hex"],
+        "background_color": COLORS["lc_watched"]["background"],
+        "background_color_strong": COLORS["lc_watched"]["background_strong"],
         "icon": "app/icons/states/completed.svg",
     },
     Status.IN_PROGRESS.value: {
-        "text_color": COLORS["indigo"]["text"],
-        "stats_color": COLORS["indigo"]["hex"],
-        "background_color": COLORS["indigo"]["background"],
-        "background_color_strong": COLORS["indigo"]["background_strong"],
+        "text_color": COLORS["lc_progress"]["text"],
+        "stats_color": COLORS["lc_progress"]["hex"],
+        "background_color": COLORS["lc_progress"]["background"],
+        "background_color_strong": COLORS["lc_progress"]["background_strong"],
         "icon": "app/icons/states/in-progress.svg",
     },
     Status.PAUSED.value: {
-        "text_color": COLORS["orange"]["text"],
-        "stats_color": COLORS["orange"]["hex"],
-        "background_color": COLORS["orange"]["background"],
-        "background_color_strong": COLORS["orange"]["background_strong"],
+        "text_color": COLORS["lc_paused"]["text"],
+        "stats_color": COLORS["lc_paused"]["hex"],
+        "background_color": COLORS["lc_paused"]["background"],
+        "background_color_strong": COLORS["lc_paused"]["background_strong"],
         "icon": "app/icons/states/paused.svg",
     },
     Status.PLANNING.value: {
-        "text_color": COLORS["sky"]["text"],
-        "stats_color": COLORS["sky"]["hex"],
-        "background_color": COLORS["sky"]["background"],
-        "background_color_strong": COLORS["sky"]["background_strong"],
+        "text_color": COLORS["lc_planning"]["text"],
+        "stats_color": COLORS["lc_planning"]["hex"],
+        "background_color": COLORS["lc_planning"]["background"],
+        "background_color_strong": COLORS["lc_planning"]["background_strong"],
         "icon": "app/icons/states/planning.svg",
     },
     Status.DROPPED.value: {
-        "text_color": COLORS["red"]["text"],
-        "stats_color": COLORS["red"]["hex"],
-        "background_color": COLORS["red"]["background"],
-        "background_color_strong": COLORS["red"]["background_strong"],
+        "text_color": COLORS["lc_dropped"]["text"],
+        "stats_color": COLORS["lc_dropped"]["hex"],
+        "background_color": COLORS["lc_dropped"]["background"],
+        "background_color_strong": COLORS["lc_dropped"]["background_strong"],
         "icon": "app/icons/states/dropped.svg",
     },
 }

@@ -1,38 +1,49 @@
 {% load app_tags %}
+{% load lc_tags %}
 
 {% include "app/components/messages/messages_oob.html" %}
 
-<div class="flex items-center justify-center space-x-4 pb-3">
-  <button class="p-1 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:hover:bg-gray-700 disabled:cursor-not-allowed"
-          {% if media.progress == 0 %}disabled{% endif %}
-          hx-post="{% url 'progress_edit' media.item.media_type media.id %}"
-          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-          hx-vals='{"operation": "decrease", "home_status": "{{ home_status }}"}'
-          hx-swap="innerHTML"
-          hx-target="#progress-{{ media.item.media_type }}-{{ media.id }}">
-    {% include "app/icons/minus.svg" with classes="w-3 h-3" %}
-  </button>
-
-  <div class="text-xs text-indigo-400 font-medium min-w-[4ch] text-center">
-    {{ media.formatted_progress }}
-
-    {% if media.item.media_type != MediaTypes.GAME.value and media.item.media_type != MediaTypes.MOVIE.value %}
-      {% if media.max_progress %}
-        / {{ media.max_progress }} {{ media.item.media_type|long_unit }}{{ media.max_progress|pluralize }}
-      {% else %}
-        {{ media.item.media_type|long_unit }}{{ media.progress|pluralize }}
+{# lemoncore progress widget: count + percent, bar, then minus / watch-next #}
+<div class="lc-prog">
+  <div class="lc-prog-top">
+    <span class="lc-prog-count">
+      {{ media.formatted_progress }}
+      {% if media.item.media_type != MediaTypes.GAME.value and media.item.media_type != MediaTypes.MOVIE.value %}
+        {% if media.max_progress %}
+          <small>/ {{ media.max_progress }} {{ media.item.media_type|long_unit|lower }}{{ media.max_progress|pluralize }}</small>
+        {% else %}
+          <small>{{ media.item.media_type|long_unit|lower }}{{ media.progress|pluralize }}</small>
+        {% endif %}
       {% endif %}
-    {% endif %}
+    </span>
+    {% if media.max_progress %}<span class="lc-prog-pct">{{ media.progress|lc_pct:media.max_progress }}%</span>{% endif %}
   </div>
-
-  <button class="p-1 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:hover:bg-gray-700 disabled:cursor-not-allowed"
-          {% if media.progress == media.max_progress %}disabled{% endif %}
-          hx-post="{% url 'progress_edit' media.item.media_type media.id %}"
-          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-          hx-vals='{"operation": "increase", "home_status": "{{ home_status }}"}'
-          hx-swap="innerHTML"
-          hx-target="#progress-{{ media.item.media_type }}-{{ media.id }}">
-    {% include "app/icons/plus.svg" with classes="w-3 h-3" %}
-  </button>
+  <div class="lc-bar"><i style="width: {% if media.max_progress %}{{ media.progress|lc_pct:media.max_progress }}{% else %}100{% endif %}%"></i></div>
+  <div class="lc-stepper" style="margin-top: 8px">
+    <button class="lc-step"
+            title="Undo one"
+            {% if media.progress == 0 %}disabled{% endif %}
+            hx-post="{% url 'progress_edit' media.item.media_type media.id %}"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            hx-vals='{"operation": "decrease", "home_status": "{{ home_status }}"}'
+            hx-swap="innerHTML"
+            hx-target="#progress-{{ media.item.media_type }}-{{ media.id }}">
+      {% include "app/icons/minus.svg" with classes="w-3 h-3" %}
+    </button>
+    <button class="lc-step is-watch"
+            title="Mark the next one watched"
+            {% if media.max_progress and media.progress >= media.max_progress %}disabled{% endif %}
+            hx-post="{% url 'progress_edit' media.item.media_type media.id %}"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            hx-vals='{"operation": "increase", "home_status": "{{ home_status }}"}'
+            hx-swap="innerHTML"
+            hx-target="#progress-{{ media.item.media_type }}-{{ media.id }}">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      {% if media.item.media_type == MediaTypes.SEASON.value %}
+        E{{ media.progress|add:1 }}
+      {% else %}
+        +1
+      {% endif %}
+    </button>
+  </div>
 </div>
-{% include "app/components/progress_bar.html" with media=media user=user %}

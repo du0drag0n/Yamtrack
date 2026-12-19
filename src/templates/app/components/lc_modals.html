@@ -1,0 +1,22 @@
+{# Modal holders for the track / lists / history popups. Needs track_component_id, lists_component_id, history_component_id and an Alpine scope with trackOpen, listsOpen, historyOpen. #}
+<div x-show="trackOpen" x-cloak
+     @keydown.escape.window="trackOpen = false"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+  <div class="relative z-60 max-h-[90vh] w-152 px-4 md:px-0" @click.outside="trackOpen = false">
+    <div id="{{ track_component_id }}"></div>
+  </div>
+</div>
+<div x-show="listsOpen" x-cloak
+     @keydown.escape.window="listsOpen = false"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+  <div class="relative z-60 max-h-[90vh] w-96 px-4 md:px-0" @click.outside="listsOpen = false">
+    <div id="{{ lists_component_id }}"></div>
+  </div>
+</div>
+<div x-show="historyOpen" x-cloak
+     @keydown.escape.window="historyOpen = false"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+  <div class="relative z-60 max-h-[90vh] w-96 px-4 md:px-0" @click.outside="historyOpen = false">
+    <div id="{{ history_component_id }}"></div>
+  </div>
+</div>
