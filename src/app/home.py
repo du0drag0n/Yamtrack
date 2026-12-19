@@ -29,13 +29,16 @@ def get_home_media_types(
     specific_media_type=None,
     *,
     hide_unreleased=False,
+    hide_stale=False,
 ):
     """Return media types for a home section, or one type's load-more page.
 
     lemoncore: specials (season 0) never show on the Progress page, the way
     Trakt's progress page leaves them out. They stay on the show's page.
+    hide_stale drops in-progress items not watched for over a year.
     The load-more request returns everything after the first page.
     """
+    from app import lc  # noqa: PLC0415
     media_types = BasicMedia.objects.get_home_status(
         user=request.user,
         status=section_key,
@@ -46,6 +49,8 @@ def get_home_media_types(
 
     def keep(media):
         if getattr(media.item, "season_number", None) == 0:
+            return False
+        if hide_stale and section_key == Status.IN_PROGRESS.value and lc.is_stale(media):
             return False
         return not hide_unreleased or _is_released_home_media(media, section_key)
 

@@ -10,8 +10,8 @@
     {# Title row with the two upstream controls (hide unreleased, sort) #}
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="font-bold uppercase tracking-wide text-white"
-            style="font-family: var(--lc-display); font-size: 40px; line-height: 1">Progress</h1>
+        <h1 class="lc-pagetitle font-bold uppercase tracking-wide text-white"
+            style="font-family: var(--lc-display); font-size: 40px; line-height: 1">{% if lc_layout == "modern" %}Home{% else %}Progress{% endif %}</h1>
         <p class="mt-1 text-sm text-gray-400">What you're part-way through, and what's next on your watchlist.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -20,6 +20,12 @@
            title="Hide shows where you've watched everything that has aired">
           {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
           <span>Hide caught-up</span>
+        </a>
+        <a href="{% url 'home' %}?hide_stale={% if hide_stale %}false{% else %}true{% endif %}"
+           class="lc-pill {% if hide_stale %}is-on{% endif %}"
+           title="Hide shows you haven't watched anything from in over a year">
+          {% include "app/icons/clock-reversing.svg" with classes="w-4 h-4" %}
+          <span>Hide old shows</span>
         </a>
         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
           <button @click="open = !open" class="lc-pill" type="button">

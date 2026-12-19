@@ -171,6 +171,7 @@ TEMPLATES = [
                 "app.context_processors.export_vars",
                 "app.context_processors.media_enums",
                 "app.context_processors.persistent_messages",
+                "app.lc.layout_context",
                 "django.template.context_processors.request",
             ],
         },

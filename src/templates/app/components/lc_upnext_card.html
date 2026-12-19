@@ -1,0 +1,82 @@
+{% load app_tags %}
+{% load humanize %}
+{% load lc_tags %}
+{# "New look" Up Next card: next episode still, show + episode, check button. progress_edit re-renders it whole (lc_card=1). #}
+{% component_id 'track' media.item media.id as track_component_id %}
+{% component_id 'lists' media.item as lists_component_id %}
+{% component_id 'history' media.item as history_component_id %}
+{% if lc_oob %}{% include "app/components/messages/messages_oob.html" %}{% endif %}
+<article id="home-media-{{ media.item.media_type }}-{{ media.id }}"
+         class="lcm-next"
+         x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
+  <a href="{{ media.item|media_url }}" class="lcm-next-cover">
+    {% if media.lc_next.still %}
+      <img alt="" class="lazyload" data-src="{{ media.lc_next.still }}" src="{{ IMG_NONE }}">
+    {% else %}
+      <img alt="" class="lazyload is-poster" data-src="{{ media.item.image }}" src="{{ IMG_NONE }}">
+    {% endif %}
+    {% if media.max_progress and media.progress >= media.max_progress %}
+      <span class="lcm-tag is-tl is-soft">Caught up</span>
+    {% else %}
+      <span class="lcm-tag is-tl">S{{ media.item.season_number }} E{{ media.progress|add:1 }}</span>
+    {% endif %}
+    {% if media.max_progress %}
+      <span class="lcm-tag is-tr is-soft">{{ media.progress }}/{{ media.max_progress }}</span>
+    {% endif %}
+    {% if media.max_progress %}
+      <span class="lcm-bar"><i style="width: {{ media.progress|lc_pct:media.max_progress }}%"></i></span>
+    {% endif %}
+  </a>
+
+  <div class="lcm-next-body">
+    <div class="lcm-next-text">
+      <a href="{{ media.item|media_url }}" class="lcm-next-show" title="{{ media.item.title }}">{{ media.item.title }}</a>
+      <div class="lcm-next-ep">
+        {% if media.max_progress and media.progress >= media.max_progress %}
+          {% if media.next_event and not media.next_event.is_max_datetime %}
+            Next episode {{ media.next_event.datetime|natural_day:user|lower }}
+          {% else %}
+            All aired episodes watched
+          {% endif %}
+        {% elif media.lc_next.title %}
+          {{ media.lc_next.title }}
+        {% else %}
+          Episode {{ media.progress|add:1 }}
+        {% endif %}
+      </div>
+      <div class="lcm-next-meta">
+        {% if media.max_progress and media.progress < media.max_progress %}
+          {{ media.max_progress|lc_sub:media.progress }} left
+        {% endif %}
+        {% if media.progressed_at %}<span>· {{ media.progressed_at|naturaltime }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="lcm-next-actions">
+      <button type="button" class="lcm-icon" title="History"
+              hx-get="{% media_view_url 'history_modal' media.item %}"
+              hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+              hx-target="#{{ history_component_id }}"
+              hx-trigger="click once"
+              @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+      <button type="button" class="lcm-icon" title="Edit"
+              hx-get="{% media_view_url 'track_modal' media.item %}"
+              hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
+              hx-target="#{{ track_component_id }}"
+              hx-trigger="click once"
+              @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+      <button type="button" class="lcm-check"
+              title="Mark S{{ media.item.season_number }}E{{ media.progress|add:1 }} watched"
+              {% if media.max_progress and media.progress >= media.max_progress %}disabled{% endif %}
+              hx-post="{% url 'progress_edit' media.item.media_type media.id %}"
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+              hx-vals='{"operation": "increase", "home_status": "{{ home_status }}", "lc_card": "1"}'
+              hx-target="#home-media-{{ media.item.media_type }}-{{ media.id }}"
+              hx-swap="outerHTML">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  {% include "app/components/lc_modals.html" %}
+</article>

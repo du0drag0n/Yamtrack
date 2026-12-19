@@ -2,7 +2,7 @@
 {% load app_tags %}
 
 <!DOCTYPE html>
-<html lang="en" class="scheme-dark bg-[#212529]">
+<html lang="en" class="scheme-dark" data-lc-layout="{{ lc_layout }}">
   <head>
     {# Required meta tags #}
     <meta charset="UTF-8">
@@ -31,6 +31,11 @@
           href="{% static 'lc/lemoncore.css' %}{% get_static_file_mtime 'lc/lemoncore.css' %}">
     <link rel="preload" href="{% static 'lc/fonts/barlow-400.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{% static 'lc/fonts/barlow-condensed-700.woff2' %}" as="font" type="font/woff2" crossorigin>
+    {% if lc_layout == "modern" %}
+      <link rel="stylesheet" type="text/css"
+            href="{% static 'lc/lemoncore-modern.css' %}{% get_static_file_mtime 'lc/lemoncore-modern.css' %}">
+      <link rel="preload" href="{% static 'lc/fonts/roboto-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    {% endif %}
 
     <script src="{% static 'js/libraries/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'js/libraries/alpinejs-3.14.9.min.js' %}"></script>
@@ -294,6 +299,15 @@
 
               {% if request.user.is_authenticated %}
                 {% url 'account' as account_url %}
+                {% if lc_layout == "modern" %}
+                  <a href="{% url 'lc_set_layout' 'classic' %}?next={{ request.get_full_path|urlencode }}"
+                     class="lc-layoutswitch" title="Switch to the classic layout">
+                    {% include "app/icons/four-square.svg" with classes="w-4 h-4" %}<span>Classic</span></a>
+                {% else %}
+                  <a href="{% url 'lc_set_layout' 'modern' %}?next={{ request.get_full_path|urlencode }}"
+                     class="lc-layoutswitch" title="Try the new Trakt-style layout">
+                    {% include "app/icons/four-square.svg" with classes="w-4 h-4" %}<span>New look</span></a>
+                {% endif %}
                 <a href="{{ account_url }}"
                    class="lc-iconbtn hidden sm:grid {% if '/settings' in request.path %}is-active{% endif %}"
                    title="Settings">{% include "app/icons/settings.svg" with classes="w-5 h-5" %}</a>

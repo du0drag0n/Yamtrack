@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from app import config, helpers, history_processor
+from app import config, helpers, history_processor, lc
 from app import home as home_helpers
 from app import statistics as stats
 from app.forms import EpisodeForm, ManualItemForm, get_form_class
@@ -56,6 +56,8 @@ def home(request):
         "home_hide_unreleased",
         None if hide_unreleased_param is None else hide_unreleased_param == "true",
     )
+    hide_stale = lc.hide_stale_preference(request)
+    modern = lc.layout_context(request)["lc_layout"] == "modern"
     items_limit = 14
 
     # If this is an HTMX request to load more items for a specific media type
@@ -67,7 +69,12 @@ def home(request):
             items_limit,
             media_type_to_load,
             hide_unreleased=hide_unreleased,
+            hide_stale=hide_stale,
         )
+        if modern and section_to_load == Status.IN_PROGRESS.value:
+            lc.annotate_next_episodes(
+                list_by_type.get(media_type_to_load, {}).get("items", [])
+            )
         return render(
             request,
             "app/components/home_grid.html",
@@ -89,16 +96,22 @@ def home(request):
                 section_key,
                 items_limit,
                 hide_unreleased=hide_unreleased,
+                hide_stale=hide_stale,
             ),
         )
         for section_key in (Status.IN_PROGRESS.value, Status.PLANNING.value)
     ]
+    if modern:
+        seasons = home_sections[0]["media_types"].get(MediaTypes.SEASON.value)
+        if seasons:
+            lc.annotate_next_episodes(seasons["items"])
 
     context = {
         "home_sections": home_sections,
         "current_sort": sort_by,
         "sort_choices": HomeSortChoices.choices,
         "hide_unreleased": hide_unreleased,
+        "hide_stale": hide_stale,
         "items_limit": items_limit,
     }
     return render(request, "app/home.html", context)
@@ -146,6 +159,16 @@ def progress_edit(request, media_type, instance_id):
             response["HX-Retarget"] = f"#home-media-{media.item.media_type}-{media.id}"
             response["HX-Reswap"] = "delete"
             return response
+
+    if request.POST.get("lc_card") and media_type == MediaTypes.SEASON.value:
+        BasicMedia.objects.annotate_max_progress([media], media_type)
+        BasicMedia.objects._annotate_next_event([media])  # noqa: SLF001
+        lc.annotate_next_episodes([media])
+        return render(
+            request,
+            "app/components/lc_upnext_card.html",
+            {"media": media, "home_status": home_status, "lc_oob": True},
+        )
 
     context = {
         "media": media,

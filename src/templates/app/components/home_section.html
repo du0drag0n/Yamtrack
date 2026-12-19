@@ -2,7 +2,7 @@
 
 <section>
   <h2 class="lc-h {% if section.key == Status.PLANNING.value %}is-planning{% endif %}">
-    {% if section.key == Status.IN_PROGRESS.value %}Continue watching{% else %}Watchlist{% endif %}
+    {% if section.key == Status.IN_PROGRESS.value %}{% if lc_layout == "modern" %}Up Next{% else %}Continue watching{% endif %}{% else %}{% if lc_layout == "modern" %}Start Watching{% else %}Watchlist{% endif %}{% endif %}
     <small>{{ section.count }} item{{ section.count|pluralize }}</small>
   </h2>
 
@@ -16,7 +16,7 @@
 
           {# In-progress seasons read best as rows; everything else stays a poster grid #}
           <div id="media-grid-{{ section.id }}-{{ media_type }}"
-               class="{% if section.key == Status.IN_PROGRESS.value and media_type == MediaTypes.SEASON.value %}lc-rows{% else %}media-grid{% endif %}">
+               class="{% if section.key == Status.IN_PROGRESS.value and media_type == MediaTypes.SEASON.value %}{% if lc_layout == "modern" %}lcm-upnext{% else %}lc-rows{% endif %}{% else %}media-grid{% endif %}">
             {% include "app/components/home_grid.html" with media_list=media_list home_status=section.key %}
           </div>
 
