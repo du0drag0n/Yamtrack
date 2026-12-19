@@ -638,15 +638,16 @@
                     <img src="{{ IMG_NONE }}"
                          alt=""
                          data-src="{{ episode.image }}"
-                         class="lazyload {% if episode.image != IMG_NONE %}object-cover{% endif %}"
-                         :class="{ 'blur': obfuscated }">
+                         class="lazyload {% if episode.image != IMG_NONE %}object-cover{% endif %} {% if user.obfuscate_unseen_episodes and not episode.history %}blur{% endif %}"
+                         :class="{ 'blur': obfuscated }"
+                         @click="obfuscated = false">
                   </div>
 
                   {# text #}
                   <div class="min-w-0">
                     <div class="flex items-baseline gap-2 min-w-0">
                       <span class="lc-ep-num">E{{ episode.episode_number }}</span>
-                      <span class="lc-ep-title" :class="{ 'blur cursor-pointer': obfuscated }" @click="obfuscated = false">{{ episode.title }}</span>
+                      <span class="lc-ep-title line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% endif %}" :class="{ 'blur cursor-pointer': obfuscated }" @click="obfuscated = false">{{ episode.title }}</span>
                     </div>
                     <div class="lc-ep-meta">
                       {% if episode.history %}
@@ -661,7 +662,7 @@
                       {% if episode.runtime %} · {{ episode.runtime }}{% endif %}
                     </div>
                     {% if episode.overview %}
-                      <p class="lc-ep-overview" :class="{ 'blur cursor-pointer': obfuscated }" @click="obfuscated = false">{{ episode.overview }}</p>
+                      <p class="lc-ep-overview {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% endif %}" :class="{ 'blur cursor-pointer': obfuscated }" @click="obfuscated = false">{{ episode.overview }}</p>
                     {% endif %}
                   </div>
 

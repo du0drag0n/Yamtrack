@@ -1,0 +1,92 @@
+name: lemoncore image
+
+# Builds the lemoncore reskin of Yamtrack and pushes it to GHCR.
+# Upstream's own workflows trigger on main/dev/tags, so they stay quiet here.
+on:
+  push:
+    branches:
+      - lemoncore
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/du0drag0n/yamtrack
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        id: v
+        run: |
+          UPSTREAM=$(git describe --tags --abbrev=0 2>/dev/null || echo dev)
+          echo "version=${UPSTREAM}-lemoncore" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build for smoke test
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: yamtrack:smoke
+          platforms: linux/amd64
+          build-args: |
+            VERSION=${{ steps.v.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test (starts, migrates, serves /health/, templates compile)
+        run: |
+          docker network create smoke
+          docker run -d --name redis --network smoke redis:8-alpine
+          docker run -d --name yamtrack --network smoke -p 8000:8000 \
+            -e REDIS_URL=redis://redis:6379 -e SECRET=smoke-test-only yamtrack:smoke
+          for i in $(seq 1 40); do
+            curl -fsS http://127.0.0.1:8000/health/ && break
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:8000/health/
+          docker exec -w /yamtrack yamtrack python manage.py shell -c "
+          import pathlib
+          from django.template.loader import get_template
+          bad = []
+          for p in pathlib.Path('templates').rglob('*.html'):
+              try:
+                  get_template(str(p.relative_to('templates')))
+              except Exception as e:
+                  bad.append(f'{p}: {e}')
+          print('\n'.join(bad) or 'all templates compile')
+          raise SystemExit(1 if bad else 0)
+          "
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            VERSION=${{ steps.v.outputs.version }}
+          tags: |
+            ${{ env.IMAGE }}:lemoncore
+            ${{ env.IMAGE }}:lemoncore-${{ steps.v.outputs.short }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/du0drag0n/Yamtrack
+            org.opencontainers.image.description=Yamtrack with the lemoncore reskin
+          cache-from: type=gha
