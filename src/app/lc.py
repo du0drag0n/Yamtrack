@@ -100,3 +100,51 @@ def annotate_next_episodes(media_list):
                     "air_date": episode.get("air_date"),
                 }
                 break
+
+
+UPCOMING_DAYS = 45
+UPCOMING_LIMIT = 12
+
+
+def upcoming_releases(user, days=UPCOMING_DAYS, limit=UPCOMING_LIMIT):
+    """Next release per tracked item over the coming weeks, soonest first.
+
+    Uses the calendar's own event query, so it follows the same rules about
+    which shows and statuses count. Each event gets ``lc_when`` (Today,
+    Tomorrow, a weekday, or a short date) for the card label.
+    """
+    from events.models import Event  # noqa: PLC0415
+
+    today = timezone.localdate()
+    try:
+        events = Event.objects.get_user_events(
+            user, today, today + timedelta(days=days)
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("lemoncore: could not load upcoming releases", exc_info=True)
+        return []
+
+    seen, out = set(), []
+    for event in events:
+        item = event.item
+        is_episode = item.season_number is not None
+        kind = MediaTypes.TV.value if is_episode else item.media_type
+        key = (item.source, item.media_id, kind)
+        if event.is_max_datetime or item.season_number == 0 or key in seen:
+            continue
+        seen.add(key)
+        local = timezone.localtime(event.datetime)
+        delta = (local.date() - today).days
+        if delta <= 0:
+            event.lc_when = "Today"
+        elif delta == 1:
+            event.lc_when = "Tomorrow"
+        elif delta < 7:  # noqa: PLR2004
+            event.lc_when = local.strftime("%A")
+        else:
+            event.lc_when = f"{local.day} {local.strftime('%b')}"
+        event.lc_time = None if event.is_sentinel_time else local
+        out.append(event)
+        if len(out) >= limit:
+            break
+    return out

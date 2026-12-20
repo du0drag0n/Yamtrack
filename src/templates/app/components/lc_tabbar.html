@@ -1,0 +1,26 @@
+{% load app_tags %}
+{% comment %}
+  lemoncore "new look": bottom tab bar on phones and tablets (hidden from lg up,
+  where the top nav shows). More opens the existing side drawer.
+{% endcomment %}
+{% get_sidebar_media_types user as tab_media_types %}
+{% url 'calendar' as calendar_url %}
+<nav class="lcm-tabbar" aria-label="Main">
+  <a href="{% url 'home' %}" class="{% if request.path == '/' %}is-active{% endif %}">
+    {% include "app/icons/house.svg" with classes="w-6 h-6" %}<span>Home</span>
+  </a>
+  {% for item in tab_media_types %}
+    {% if item.media_type == MediaTypes.TV.value or item.media_type == MediaTypes.MOVIE.value %}
+      <a href="{% url 'medialist' username=user.username media_type=item.media_type %}"
+         class="{% if media_type == item.media_type or item.media_type == MediaTypes.TV.value and media_type == MediaTypes.SEASON.value %}is-active{% endif %}">
+        {% icon item.media_type is_active=False extra_classes="w-6 h-6" %}<span>{{ item.display_name }}</span>
+      </a>
+    {% endif %}
+  {% endfor %}
+  <a href="{{ calendar_url }}" class="{% if request.path == calendar_url %}is-active{% endif %}">
+    {% include "app/icons/calendar.svg" with classes="w-6 h-6" %}<span>Calendar</span>
+  </a>
+  <button type="button" @click="isMobileMenuOpen = true" :class="isMobileMenuOpen && 'is-active'">
+    {% include "app/icons/ellipsis.svg" with classes="w-6 h-6" %}<span>More</span>
+  </button>
+</nav>

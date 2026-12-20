@@ -105,6 +105,9 @@ def home(request):
         seasons = home_sections[0]["media_types"].get(MediaTypes.SEASON.value)
         if seasons:
             lc.annotate_next_episodes(seasons["items"])
+        upcoming = lc.upcoming_releases(request.user)
+    else:
+        upcoming = []
 
     context = {
         "home_sections": home_sections,
@@ -113,6 +116,7 @@ def home(request):
         "hide_unreleased": hide_unreleased,
         "hide_stale": hide_stale,
         "items_limit": items_limit,
+        "upcoming": upcoming,
     }
     return render(request, "app/home.html", context)
 

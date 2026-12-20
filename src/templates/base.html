@@ -6,7 +6,7 @@
   <head>
     {# Required meta tags #}
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="keywords" content="Yamtrack, Media Tracker">
     <meta name="description" content="Search and track media on Yamtrack.">
 
@@ -248,7 +248,7 @@
             <div class="lc-topbar-inner">
               {# Mobile: drawer toggle #}
               <button @click="isMobileMenuOpen = !isMobileMenuOpen"
-                      class="lc-iconbtn lg:hidden"
+                      class="lc-iconbtn lc-burger lg:hidden"
                       aria-label="Open menu">
                 {% include "app/icons/hamburger.svg" with classes="w-6 h-6" %}
               </button>
@@ -329,6 +329,7 @@
               {% endblock content %}
             </div>
           </main>
+          {% if lc_layout == "modern" and request.user.is_authenticated %}{% include "app/components/lc_tabbar.html" %}{% endif %}
         </div>
       </div>
     {% endblock body %}

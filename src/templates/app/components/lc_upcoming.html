@@ -1,0 +1,29 @@
+{% load app_tags %}
+{% comment %}
+  lemoncore "new look": Upcoming row. Next release per tracked show or film in
+  the coming weeks, from the same events the calendar uses.
+{% endcomment %}
+<section>
+  <h2 class="lc-h">
+    Upcoming
+    <a href="{% url 'calendar' %}" class="lcm-seeall">Calendar {% include "app/icons/chevron-right.svg" with classes="w-3.5 h-3.5" %}</a>
+  </h2>
+  {% if upcoming %}
+    <div class="lcm-strip">
+      {% for event in upcoming %}
+        <a href="{{ event.item|media_url }}" class="lcm-up" title="{{ event }}">
+          <span class="lcm-up-cover">
+            <img src="{{ event.item.image }}" alt="" loading="lazy">
+            <span class="lcm-tag is-tl {% if event.lc_when == 'Today' %}is-now{% endif %}">{{ event.lc_when }}</span>
+          </span>
+          <span class="lcm-up-title">{{ event.item.title }}</span>
+          <span class="lcm-up-meta">
+            {% if event.item.season_number is not None and event.content_number %}S{{ event.item.season_number }} E{{ event.content_number }}{% else %}{{ event.item.media_type|media_type_readable }}{% endif %}{% if event.lc_time %} · {{ event.datetime|time_format:user }}{% endif %}
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-gray-400">Nothing from your shows or watchlist is due out in the next few weeks.</p>
+  {% endif %}
+</section>

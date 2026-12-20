@@ -61,6 +61,7 @@
 
     {% for section in home_sections %}
       {% include "app/components/home_section.html" with section=section %}
+      {% if lc_layout == "modern" and forloop.first %}{% include "app/components/lc_upcoming.html" %}{% endif %}
     {% endfor %}
   </div>
 {% endblock content %}
