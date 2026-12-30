@@ -1,6 +1,7 @@
 {% load app_tags %}
 {% load humanize %}
 {% load lc_tags %}
+{% load i18n %}
 
 {% for media in media_list.items %}
   {% component_id 'track' media.item media.id as track_component_id %}

@@ -10,9 +10,9 @@
       {{ media.formatted_progress }}
       {% if media.item.media_type != MediaTypes.GAME.value and media.item.media_type != MediaTypes.MOVIE.value %}
         {% if media.max_progress %}
-          <small>/ {{ media.max_progress }} {{ media.item.media_type|long_unit|lower }}{{ media.max_progress|pluralize }}</small>
+          <small>/ {{ media.max_progress }} {{ media.item.media_type|unit_for_count:media.max_progress }}</small>
         {% else %}
-          <small>{{ media.item.media_type|long_unit|lower }}{{ media.progress|pluralize }}</small>
+          <small>{{ media.item.media_type|unit_for_count:media.progress }}</small>
         {% endif %}
       {% endif %}
     </span>

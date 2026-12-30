@@ -1,5 +1,6 @@
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.translation import pgettext_lazy
 
 from app.models import MediaTypes, Sources, Status
 
@@ -9,6 +10,7 @@ COLORS = {
         "text": "text-emerald-400",
         "background": "bg-emerald-400",
         "background_strong": "bg-emerald-500",
+        "button": "bg-emerald-600 hover:bg-emerald-700",
         "hex": "#10b981",
     },
     "purple": {
@@ -20,12 +22,14 @@ COLORS = {
         "text": "text-indigo-400",
         "background": "bg-indigo-400",
         "background_strong": "bg-indigo-500",
+        "button": "bg-indigo-600 hover:bg-indigo-700",
         "hex": "#6366f1",
     },
     "orange": {
         "text": "text-orange-400",
         "background": "bg-orange-400",
         "background_strong": "bg-orange-500",
+        "button": "bg-orange-600/90 hover:bg-orange-700",
         "hex": "#f97316",
     },
     "blue": {
@@ -37,6 +41,7 @@ COLORS = {
         "text": "text-red-400",
         "background": "bg-red-400",
         "background_strong": "bg-red-500",
+        "button": "bg-red-600/90 hover:bg-red-700",
         "hex": "#ef4444",
     },
     "yellow": {
@@ -64,6 +69,7 @@ COLORS = {
         "text": "text-sky-400",
         "background": "bg-sky-400",
         "background_strong": "bg-sky-500",
+        "button": "bg-sky-600 hover:bg-sky-700",
         "hex": "#87ceeb",
     },
     # lemoncore reskin status colours; classes live in static/lc/lemoncore.css
@@ -71,42 +77,52 @@ COLORS = {
         "text": "text-lc-watched",
         "background": "bg-lc-watched",
         "background_strong": "bg-lc-watched",
+        "button": "bg-lc-watched",
         "hex": "#ed2a3a",
     },
     "lc_progress": {
         "text": "text-lc-progress",
         "background": "bg-lc-progress",
         "background_strong": "bg-lc-progress",
+        "button": "bg-lc-progress",
         "hex": "#a46cf0",
     },
     "lc_planning": {
         "text": "text-lc-planning",
         "background": "bg-lc-planning",
         "background_strong": "bg-lc-planning",
+        "button": "bg-lc-planning",
         "hex": "#3b9ae1",
     },
     "lc_paused": {
         "text": "text-lc-paused",
         "background": "bg-lc-paused",
         "background_strong": "bg-lc-paused",
+        "button": "bg-lc-paused",
         "hex": "#f0a23b",
     },
     "lc_dropped": {
         "text": "text-lc-dropped",
         "background": "bg-lc-dropped",
         "background_strong": "bg-lc-dropped",
+        "button": "bg-lc-dropped",
         "hex": "#7b828b",
     },
 }
 
 # --- Central Configuration Dictionary ---
+# "activity" (watch, read or play) picks the history phrases for a media type.
 MEDIA_TYPE_CONFIG = {
     MediaTypes.TV.value: {
         "sources": [Sources.TMDB],
         "default_source": Sources.TMDB,
         "sample_query": "Breaking Bad",
         "unicode_icon": "📺",
-        "verb": ("watch", "watched"),
+        "verb": {
+            "present": pgettext_lazy("tv tracking verb present", "watch"),
+            "past": pgettext_lazy("tv tracking verb past", "watched"),
+        },
+        "activity": "watch",
         "text_color": COLORS["emerald"]["text"],
         "stats_color": COLORS["emerald"]["hex"],
         "svg_icon": """
@@ -117,7 +133,11 @@ MEDIA_TYPE_CONFIG = {
         "sources": [Sources.TMDB],
         "default_source": Sources.TMDB,
         "unicode_icon": "📺",
-        "verb": ("watch", "watched"),
+        "verb": {
+            "present": pgettext_lazy("season tracking verb present", "watch"),
+            "past": pgettext_lazy("season tracking verb past", "watched"),
+        },
+        "activity": "watch",
         "text_color": COLORS["purple"]["text"],
         "stats_color": COLORS["purple"]["hex"],
         "svg_icon": """
@@ -125,13 +145,22 @@ MEDIA_TYPE_CONFIG = {
             1.83l8.58 3.91 a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
             <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
             <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>""",
-        "unit": ("E", "Episode"),
+        "unit": {
+            # Translators: Short label for the episode progress unit.
+            "short": pgettext_lazy("season progress unit short", "E"),
+            "singular": pgettext_lazy("season progress unit singular", "Episode"),
+            "plural": pgettext_lazy("season progress unit plural", "Episodes"),
+        },
     },
     MediaTypes.EPISODE.value: {
         "sources": [Sources.TMDB],
         "default_source": Sources.TMDB,
         "unicode_icon": "📺",
-        "verb": ("watch", "watched"),
+        "verb": {
+            "present": pgettext_lazy("episode tracking verb present", "watch"),
+            "past": pgettext_lazy("episode tracking verb past", "watched"),
+        },
+        "activity": "watch",
         "text_color": COLORS["indigo"]["text"],
         "stats_color": COLORS["indigo"]["hex"],
         "svg_icon": """<polygon points="6 3 20 12 6 21 6 3"/>""",
@@ -141,7 +170,11 @@ MEDIA_TYPE_CONFIG = {
         "default_source": Sources.TMDB,
         "sample_query": "The Shawshank Redemption",
         "unicode_icon": "🎬",
-        "verb": ("watch", "watched"),
+        "verb": {
+            "present": pgettext_lazy("movie tracking verb present", "watch"),
+            "past": pgettext_lazy("movie tracking verb past", "watched"),
+        },
+        "activity": "watch",
         "text_color": COLORS["orange"]["text"],
         "stats_color": COLORS["orange"]["hex"],
         "svg_icon": """
@@ -156,25 +189,38 @@ MEDIA_TYPE_CONFIG = {
         "date_key": "release_date",
     },
     MediaTypes.ANIME.value: {
-        "sources": [Sources.MAL],
+        "sources": [Sources.MAL, Sources.ANILIST],
         "default_source": Sources.MAL,
         "sample_query": "Perfect Blue",
         "unicode_icon": "🎭",
-        "verb": ("watch", "watched"),
+        "verb": {
+            "present": pgettext_lazy("anime tracking verb present", "watch"),
+            "past": pgettext_lazy("anime tracking verb past", "watched"),
+        },
+        "activity": "watch",
         "text_color": COLORS["blue"]["text"],
         "stats_color": COLORS["blue"]["hex"],
         "svg_icon": """
             <circle cx="12" cy="12" r="10"/>
             <polygon points="10 8 16 12 10 16 10 8"/>""",
-        "unit": ("E", "Episode"),
+        "unit": {
+            # Translators: Short label for the episode progress unit.
+            "short": pgettext_lazy("anime progress unit short", "E"),
+            "singular": pgettext_lazy("anime progress unit singular", "Episode"),
+            "plural": pgettext_lazy("anime progress unit plural", "Episodes"),
+        },
         "date_key": "end_date",
     },
     MediaTypes.MANGA.value: {
-        "sources": [Sources.MAL, Sources.MANGAUPDATES],
+        "sources": [Sources.MAL, Sources.MANGAUPDATES, Sources.ANILIST],
         "default_source": Sources.MAL,
         "sample_query": "Berserk",
         "unicode_icon": "📚",
-        "verb": ("read", "read"),
+        "verb": {
+            "present": pgettext_lazy("manga tracking verb present", "read"),
+            "past": pgettext_lazy("manga tracking verb past", "read"),
+        },
+        "activity": "read",
         "text_color": COLORS["red"]["text"],
         "stats_color": COLORS["red"]["hex"],
         "svg_icon": """
@@ -185,14 +231,23 @@ MEDIA_TYPE_CONFIG = {
             <path d="M16 13H8"/>
             <path d="M16 17H8"/>""",
         "date_key": "end_date",
-        "unit": ("#", "Chapter"),
+        "unit": {
+            # Translators: Short label for the chapter progress unit.
+            "short": pgettext_lazy("manga progress unit short", "#"),
+            "singular": pgettext_lazy("manga progress unit singular", "Chapter"),
+            "plural": pgettext_lazy("manga progress unit plural", "Chapters"),
+        },
     },
     MediaTypes.GAME.value: {
         "sources": [Sources.IGDB],
         "default_source": Sources.IGDB,
         "sample_query": "Half-Life",
         "unicode_icon": "🎮",
-        "verb": ("play", "played"),
+        "verb": {
+            "present": pgettext_lazy("game tracking verb present", "play"),
+            "past": pgettext_lazy("game tracking verb past", "played"),
+        },
+        "activity": "play",
         "text_color": COLORS["yellow"]["text"],
         "stats_color": COLORS["yellow"]["hex"],
         "svg_icon": """
@@ -214,21 +269,34 @@ MEDIA_TYPE_CONFIG = {
         "default_source": Sources.HARDCOVER,
         "sample_query": "The Great Gatsby",
         "unicode_icon": "📖",
-        "verb": ("read", "read"),
+        "verb": {
+            "present": pgettext_lazy("book tracking verb present", "read"),
+            "past": pgettext_lazy("book tracking verb past", "read"),
+        },
+        "activity": "read",
         "text_color": COLORS["fuchsia"]["text"],
         "stats_color": COLORS["fuchsia"]["hex"],
         "svg_icon": """
             <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5
             2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>""",
         "date_key": "publish_date",
-        "unit": ("P", "Page"),
+        "unit": {
+            # Translators: Short label for the page progress unit.
+            "short": pgettext_lazy("book progress unit short", "P"),
+            "singular": pgettext_lazy("book progress unit singular", "Page"),
+            "plural": pgettext_lazy("book progress unit plural", "Pages"),
+        },
     },
     MediaTypes.COMIC.value: {
         "sources": [Sources.COMICVINE],
         "default_source": Sources.COMICVINE,
         "sample_query": "Batman",
         "unicode_icon": "📕",
-        "verb": ("read", "read"),
+        "verb": {
+            "present": pgettext_lazy("comic tracking verb present", "read"),
+            "past": pgettext_lazy("comic tracking verb past", "read"),
+        },
+        "activity": "read",
         "text_color": COLORS["cyan"]["text"],
         "stats_color": COLORS["cyan"]["hex"],
         "svg_icon": """
@@ -236,14 +304,23 @@ MEDIA_TYPE_CONFIG = {
             <path d="M7 3v18"/>
             <path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1
             5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/>""",
-        "unit": ("#", "Issue"),
+        "unit": {
+            # Translators: Short label for the comic issue progress unit.
+            "short": pgettext_lazy("comic progress unit short", "#"),
+            "singular": pgettext_lazy("comic progress unit singular", "Issue"),
+            "plural": pgettext_lazy("comic progress unit plural", "Issues"),
+        },
     },
     MediaTypes.BOARDGAME.value: {
         "sources": [Sources.BGG],
         "default_source": Sources.BGG,
         "sample_query": "Catan",
         "unicode_icon": "🎲",
-        "verb": ("play", "played"),
+        "verb": {
+            "present": pgettext_lazy("board game tracking verb present", "play"),
+            "past": pgettext_lazy("board game tracking verb past", "played"),
+        },
+        "activity": "play",
         "text_color": COLORS["lime"]["text"],
         "stats_color": COLORS["lime"]["hex"],
         "svg_icon": """
@@ -252,7 +329,12 @@ MEDIA_TYPE_CONFIG = {
             <path d="M16 8h-2"/>
             <circle cx="16" cy="16" r="2"/>
             <path d="M8 16v-2"/>""",
-        "unit": ("#", "Play"),
+        "unit": {
+            # Translators: Short label for the board game play progress unit.
+            "short": pgettext_lazy("board game progress unit short", "#"),
+            "singular": pgettext_lazy("board game progress unit singular", "Play"),
+            "plural": pgettext_lazy("board game progress unit plural", "Plays"),
+        },
         "date_key": "year",
     },
 }
@@ -264,6 +346,7 @@ STATUS_CONFIG = {
         "stats_color": COLORS["lc_watched"]["hex"],
         "background_color": COLORS["lc_watched"]["background"],
         "background_color_strong": COLORS["lc_watched"]["background_strong"],
+        "button_color": COLORS["lc_watched"]["button"],
         "icon": "app/icons/states/completed.svg",
     },
     Status.IN_PROGRESS.value: {
@@ -271,6 +354,7 @@ STATUS_CONFIG = {
         "stats_color": COLORS["lc_progress"]["hex"],
         "background_color": COLORS["lc_progress"]["background"],
         "background_color_strong": COLORS["lc_progress"]["background_strong"],
+        "button_color": COLORS["lc_progress"]["button"],
         "icon": "app/icons/states/in-progress.svg",
     },
     Status.PAUSED.value: {
@@ -278,6 +362,7 @@ STATUS_CONFIG = {
         "stats_color": COLORS["lc_paused"]["hex"],
         "background_color": COLORS["lc_paused"]["background"],
         "background_color_strong": COLORS["lc_paused"]["background_strong"],
+        "button_color": COLORS["lc_paused"]["button"],
         "icon": "app/icons/states/paused.svg",
     },
     Status.PLANNING.value: {
@@ -285,6 +370,7 @@ STATUS_CONFIG = {
         "stats_color": COLORS["lc_planning"]["hex"],
         "background_color": COLORS["lc_planning"]["background"],
         "background_color_strong": COLORS["lc_planning"]["background_strong"],
+        "button_color": COLORS["lc_planning"]["button"],
         "icon": "app/icons/states/planning.svg",
     },
     Status.DROPPED.value: {
@@ -292,6 +378,7 @@ STATUS_CONFIG = {
         "stats_color": COLORS["lc_dropped"]["hex"],
         "background_color": COLORS["lc_dropped"]["background"],
         "background_color_strong": COLORS["lc_dropped"]["background_strong"],
+        "button_color": COLORS["lc_dropped"]["button"],
         "icon": "app/icons/states/dropped.svg",
     },
 }
@@ -359,10 +446,15 @@ def get_unicode_icon(media_type):
     return get_property(media_type, "unicode_icon")
 
 
-def get_verb(media_type, past_tense):
-    """Get the verb (present or past tense)."""
+def get_activity(media_type):
+    """Get the activity (watch, read or play) used to pick history phrases."""
+    return get_property(media_type, "activity")
+
+
+def get_translated_verb(media_type, past_tense):
+    """Get the translated verb (present or past tense)."""
     verbs = get_property(media_type, "verb")
-    return verbs[1] if past_tense else verbs[0]
+    return verbs["past" if past_tense else "present"]
 
 
 def get_text_color(media_type):
@@ -385,10 +477,15 @@ def get_date_key(media_type):
     return get_property(media_type, "date_key")
 
 
-def get_unit(media_type, short):
-    """Get the unit of measurement (e.g., episode, chapter)."""
+def get_translated_unit(media_type, *, plural=False):
+    """Get the translated singular or plural unit of measurement."""
     unit = get_property(media_type, "unit")
-    return unit[0] if short else unit[1] if unit else None
+    return unit["plural" if plural else "singular"]
+
+
+def get_translated_short_unit(media_type):
+    """Get the translated short unit of measurement."""
+    return get_property(media_type, "unit")["short"]
 
 
 def get_status_config(status):
@@ -422,6 +519,11 @@ def get_status_stats_color(status):
 def get_status_background_color(status):
     """Get the background color for a status."""
     return get_status_property(status, "background_color")
+
+
+def get_status_button_color(status):
+    """Get the button background and hover classes for a status."""
+    return get_status_property(status, "button_color")
 
 
 def get_status_icon(status):

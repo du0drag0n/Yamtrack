@@ -3,6 +3,7 @@
 {% component_id 'track' item media.id as track_component_id %}
 {% component_id 'lists' item as lists_component_id %}
 {% component_id 'history' item as history_component_id %}
+{% load i18n %}
 
 {# lemoncore poster card: status reads from the poster corner (red check = watched, blue ribbon = watchlist, bar = in progress) #}
 <div class="lc-card
@@ -70,6 +71,8 @@
       <span class="lc-card-sub">Watched {{ media.end_date|date_format:user }}</span>
     {% elif media.start_date %}
       <span class="lc-card-sub">Started {{ media.start_date|date_format:user }}</span>
+    {% elif item.release_year %}
+      <span class="lc-card-sub">{{ item.release_year }}</span>
     {% endif %}
   {% endwith %}
 
