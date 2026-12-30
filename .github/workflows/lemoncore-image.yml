@@ -27,6 +27,7 @@ jobs:
       - name: Version
         id: v
         run: |
+          git fetch -q --tags https://github.com/FuzzyGrim/Yamtrack.git
           UPSTREAM=$(git describe --tags --abbrev=0 2>/dev/null || echo dev)
           echo "version=${UPSTREAM}-lemoncore" >> "$GITHUB_OUTPUT"
           echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
